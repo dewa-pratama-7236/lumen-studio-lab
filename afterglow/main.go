@@ -1,4 +1,4 @@
-// Apply the Manta Run expansion to an existing Afterglow Skyline Promenade place.
+// Extend a Skyline Promenade place with Manta Run, film stops and map filters.
 package main
 
 import (
@@ -70,7 +70,7 @@ func patch(script *rbx.Instance, before, after string) {
 	script.Properties["Source"] = rbx.ValueString(strings.Replace(src, before, after, 1))
 }
 
-func install(root *rbx.Root, models []model) {
+func install(root *rbx.Root, models []model, beacon model) {
 	world := find(root.Instances, "Workspace")
 	storage := find(root.Instances, "ReplicatedStorage")
 	ui := find(storage.Children, "Interface")
@@ -80,7 +80,7 @@ func install(root *rbx.Root, models []model) {
 		log.Fatal("this place already contains Manta Run")
 	}
 	exhibit := buildKit(models)
-	world.Children = append(world.Children, exhibit)
+	world.Children = append(world.Children, exhibit, streetSigns(beacon))
 	entries, err := sources.ReadDir("game")
 	check(err)
 	for _, f := range entries {
@@ -111,8 +111,17 @@ func install(root *rbx.Root, models []model) {
 	patch(client, `local now=os.clock();local walk=s.mode=='Walk'`, `if ui.manta.step(dt,s,cam,root,hum,gamepad,stick.X,controls) then return end
  local now=os.clock();local walk=s.mode=='Walk'`)
 
+	installTrail(find(storage.Children, "Coast"), ui, client)
 	notes := find(root.Instances, "ServerStorage", "Frame Studies", "000 - Start here")
-	patch(notes, `CHARACTER AND ACTIONS`, `MANTA RUN    /    UNDERTOW MOTORS
+	patch(notes, `CHARACTER AND ACTIONS`, `FILM TRAIL    /    STORY MODE
+
+Drive along the mint line. At a street stop, get out near the numbered movie
+camera and follow the gold arrows inside. At the last stop, turn around
+the bench toward ARCHIVE. The wallet briefly shows your elapsed time at
+each timed stop. On repeat runs, a negative split beats your best time to
+that stop in this session. Free Mode pauses the delivery clock.
+
+MANTA RUN    /    UNDERTOW MOTORS
 
 At the starting garage, face the blue kite and press E, Y on a controller,
 or tap Manta Run. Launch with E, A, or the button. Steer with A/D, the left
@@ -132,7 +141,7 @@ CHARACTER AND ACTIONS`)
 func main() {
 	input := flag.String("input", "", "original .rbxl")
 	kit := flag.String("kit", "out/kit.json", "Blender export")
-	output := flag.String("output", "out/Afterglow-Manta-Run.rbxl", "new .rbxl")
+	output := flag.String("output", "out/Afterglow-Film-Trail.rbxl", "new .rbxl")
 	flag.Parse()
 	if *input == "" {
 		flag.Usage()
@@ -145,7 +154,11 @@ func main() {
 	}
 	place := load(*input)
 	models := readKit(*kit)
-	install(place, models)
+	beacons := readKit(filepath.Join(filepath.Dir(*kit), "beacon.json"))
+	if len(beacons) != 1 || beacons[0].Name != "Film beacon" {
+		log.Fatal("expected one Film beacon model")
+	}
+	install(place, models, beacons[0])
 	dir := filepath.Dir(*output)
 	check(os.MkdirAll(dir, 0755))
 	file, err := os.CreateTemp(dir, "manta-*.rbxl")
@@ -155,5 +168,5 @@ func main() {
 	check(warn)
 	check(file.Close())
 	check(os.Rename(file.Name(), *output))
-	fmt.Printf("Saved %s (%d Blender assemblies).\n", *output, len(models))
+	fmt.Printf("Saved %s (%d Blender assemblies).\n", *output, len(models)+len(doors))
 }

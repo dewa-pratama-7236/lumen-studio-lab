@@ -9,7 +9,7 @@ import (
 	rbx "github.com/robloxapi/rbxfile"
 )
 
-// Values are already in Roblox axes, relative to the pavement under the stand.
+// Values are already in Roblox axes, relative to each model’s pavement origin.
 type transform struct {
 	Position [3]float32
 	Rotation [9]float32
@@ -36,7 +36,7 @@ func readKit(path string) []model {
 
 func (t transform) frame() rbx.ValueCFrame {
 	p := t.Position
-	return rbx.ValueCFrame{Position: rbx.ValueVector3{X: p[0] - 241, Y: p[1] + .32, Z: p[2] + 389.35}, Rotation: t.Rotation}
+	return rbx.ValueCFrame{Position: rbx.ValueVector3{X: p[0], Y: p[1], Z: p[2]}, Rotation: t.Rotation}
 }
 
 func part(p piece) *rbx.Instance {
@@ -83,7 +83,8 @@ func marquee(n *rbx.Instance, text string) {
 	s["Face"], s["SizingMode"] = rbx.ValueToken(2), rbx.ValueToken(0)
 	s["Brightness"], s["LightInfluence"] = rbx.ValueFloat(1.22), rbx.ValueFloat(.16)
 	s["AlwaysOnTop"], s["MaxDistance"] = rbx.ValueBool(false), rbx.ValueFloat(155)
-	s["CanvasSize"] = rbx.ValueVector2{X: 664, Y: 210}
+	size := n.Properties["size"].(rbx.ValueVector3)
+	s["CanvasSize"] = rbx.ValueVector2{X: 664, Y: 664 * size.Y / size.X}
 	label := node("TextLabel", "Title")
 	q := label.Properties
 	q["BackgroundTransparency"], q["TextStrokeTransparency"] = rbx.ValueFloat(1), rbx.ValueFloat(1)
@@ -102,18 +103,23 @@ func marquee(n *rbx.Instance, text string) {
 	n.Children = append(n.Children, sign, light)
 }
 
+func assembly(m model, site pavement) *rbx.Instance {
+	item := node("Model", m.Name)
+	anchor := part(piece{transform: site.place(m.transform), Name: "Hinge", Kind: "Block", Color: "183242", Material: 272, Size: [3]float32{.1, .1, .1}})
+	anchor.Properties["Transparency"] = rbx.ValueFloat(1)
+	item.Properties["PrimaryPart"] = rbx.ValueReference{Instance: anchor}
+	item.Children = append(item.Children, anchor)
+	for _, p := range m.Parts {
+		p.transform = site.place(p.transform)
+		item.Children = append(item.Children, part(p))
+	}
+	return item
+}
+
 func buildKit(kit []model) *rbx.Instance {
 	exhibit := node("Folder", "Manta Run")
 	for _, m := range kit {
-		model := node("Model", m.Name)
-		anchor := part(piece{transform: m.transform, Name: "Hinge", Kind: "Block", Color: "183242", Material: 272, Size: [3]float32{.1, .1, .1}})
-		anchor.Properties["Transparency"] = rbx.ValueFloat(1)
-		model.Properties["PrimaryPart"] = rbx.ValueReference{Instance: anchor}
-		model.Children = append(model.Children, anchor)
-		for _, p := range m.Parts {
-			model.Children = append(model.Children, part(p))
-		}
-		exhibit.Children = append(exhibit.Children, model)
+		exhibit.Children = append(exhibit.Children, assembly(m, pavement{-241, 389.35, 0, 1}))
 	}
 	for _, k := range []string{"Launch", "Keel", "Port", "Starboard", "Streamer"} {
 		model := find(exhibit.Children, k)

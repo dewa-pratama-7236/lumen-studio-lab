@@ -6,6 +6,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+from beacon import beacon
 from launch import cabinet
 from native import export
 from shapes import group, material
@@ -75,10 +76,19 @@ def build(path, preview):
     models = [cabinet(), *rig()]
     export(models, path/'kit.json')
     studio(scene)
-    bpy.ops.wm.save_as_mainfile(filepath=str(path/'Manta-Run.blend'), compress=True)
+    film = bpy.data.scenes.new('Port Azure  /  Film trail')
+    bpy.context.window.scene = film
+    sign = beacon()
+    export([sign], path/'beacon.json')
+    studio(film)
+    film.camera.location = (6.12, -15.48, 7.61)
+    film.camera.rotation_euler = (Vector((0, 0, 4.87)) - film.camera.location).to_track_quat('-Z', 'Y').to_euler()
+    film.camera.data.lens = 54
+    bpy.ops.wm.save_as_mainfile(filepath=str(path/'Afterglow-Art.blend'), compress=True)
     if preview:
-        scene.cycles.samples = 8
-        scene.render.filepath = str(path/'display.png')
+        film.cycles.samples = 5
+        film.render.resolution_percentage = 80
+        film.render.filepath = str(path/'Film-Beacon.png')
         bpy.ops.render.render(write_still=True)
 
 

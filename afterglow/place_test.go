@@ -21,8 +21,9 @@ func TestPlace(t *testing.T) {
 		t.Fatal("metadata changed")
 	}
 	pairs := map[*rbx.Instance]*rbx.Instance{nil: nil}
-	growth := map[*rbx.Instance]int{find(before.Instances, "Workspace"): 1, find(before.Instances, "ReplicatedStorage"): 5}
+	growth := map[*rbx.Instance]int{find(before.Instances, "Workspace"): 2, find(before.Instances, "ReplicatedStorage"): 7}
 	edited := map[*rbx.Instance]bool{
+		find(before.Instances, "ReplicatedStorage", "Coast"):                         true,
 		find(before.Instances, "ReplicatedStorage", "RoutePicker"):                   true,
 		find(before.Instances, "ReplicatedStorage", "Interface"):                     true,
 		find(before.Instances, "ServerStorage", "Frame Studies", "000 - Start here"): true,
@@ -66,7 +67,7 @@ func TestPlace(t *testing.T) {
 		}
 	}
 	storage := find(after.Instances, "ReplicatedStorage")
-	for _, m := range []string{"CityFilters", "MantaDeck", "MantaRig", "MantaRun", "MantaTrack"} {
+	for _, m := range []string{"CityFilters", "FilmRoute", "FilmTrail", "MantaDeck", "MantaRig", "MantaRun", "MantaTrack"} {
 		f, err := sources.ReadFile("game/" + m + ".luau")
 		if err != nil {
 			t.Fatal(err)
@@ -80,8 +81,12 @@ func TestPlace(t *testing.T) {
 	if len(kit.Children) != 5 {
 		t.Fatal("expected five assemblies")
 	}
+	signs := find(after.Instances, "Workspace", "Film Trail")
+	if len(signs.Children) != len(doors) {
+		t.Fatal("missing signs")
+	}
 	var count int
-	for _, m := range kit.Children {
+	for _, m := range append(kit.Children, signs.Children...) {
 		if m.Properties["PrimaryPart"].(rbx.ValueReference).Instance != find(m.Children, "Hinge") {
 			t.Fatal("missing hinge")
 		}
