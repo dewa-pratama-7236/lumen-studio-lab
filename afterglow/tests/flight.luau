@@ -47,7 +47,9 @@ local function element(_,name)
 end
 local styles = {rect=element,label=element,round=function()end,outline=function()end,
     button=function(parent,n,x,y,w,h,text,bg,fg,fn)
-        local e=element(parent,n);e.press=fn;return e
+        local e=element(parent,n);e.press=fn
+        e.Position,e.Size=r.UDim2.fromOffset(x,y),r.UDim2.fromOffset(w,h)
+        return e
     end}
 local instances = {new=function(class)
     if class=='ScreenGui' or class=='UIScale' then return {} end
@@ -78,6 +80,22 @@ local function outside()
     assert(camera.CameraType==r.Enum.CameraType.Custom and camera.CFrame==starting and camera.FieldOfView==68)
     assert(#kit:GetChildren()==5 and math.abs(kit.Keel.PrimaryPart.CFrame.Position.X+241)<.01)
 end
+-- The slower three-ring circuit is opt-in and never sets a challenge best.
+assert(flight.board(s,true) and step())
+assert(gui.Title.Text=='Take a practice flight')
+assert(flight.key(K.E) and step())
+assert(gui.Gate.Text:find('01/3') and not gui['Ring 4'].Visible)
+for _=1,340 do assert(step()) end
+assert(gui['Skyline circuit'].Visible and gui.Gate.Text:find('03/3'))
+for _=1,130 do assert(step()) end
+assert(gui['Kite club'].Visible and gui.Title.Text:find('of 3 gates'))
+assert(not kit:FindFirstChild('Target') and not kit:FindFirstChild('Next gate'))
+gui.Launch.press();assert(step() and gui.Gate.Text:find('01/12'))
+assert(flight.key(K.F));outside()
+assert(flight.board(s) and step() and gui.Division.Text:find('0000'))
+assert(flight.key(K.P) and step() and gui.Gate.Text:find('01/3'))
+assert(flight.key(K.F));outside()
+print('Warmup, no best inflation, promotion to full course and exit OK')
 assert(not step() and flight.board(s) and step())
 assert(not controls.controlsEnabled and not street.Visible and gui['Kite club'].Visible)
 assert(flight.key(K.E))
@@ -182,6 +200,33 @@ assert(not gui['Filter Play'].Visible and not picker.key(K.C))
 s.pin=3; open(637)
 assert(draw()==74 and gui.Preview.Text=='Canopy Café')
 assert(picker.key(K.X) and sent=='Clear' and selected==nil)
+-- Simulate the 0.63 UIScale used on narrow phones, including offset hit testing.
+picker.layout(false,s,0,0,191,143,.63)
+s.pin=0
+box=434
+local chartHeight=picker.layout(true,s,9,7,box,box,.63)
+field.AbsoluteSize=r.Vector2.new((box-10)*.63,chartHeight*.63)
+local function mobileDraw()
+    local cx,cz,zoom=picker.view(C.spawn)
+    picker.draw(C.spawn,function(x,z)
+        return (x-cx)*zoom+(box-10)*.5,(z-cz)*zoom+(chartHeight+picker.top)*.5
+    end,false)
+end
+mobileDraw()
+assert(not gui['Filter Play'].Visible and gui['Active category'].Visible)
+for _,name in {'Map zoom','Previous category','Next category','Active category','Plot route','Close map','Previous stop','Next stop'} do
+    local b=gui[name]
+    assert(b.Size.Y.Offset*.63>=43.9 and b.Size.X.Offset*.63>=43.9,name)
+end
+gui['Next category'].press();mobileDraw()
+assert(gui['Active category'].Text:find('Play'))
+local spot=gui['Spot 74'].Position
+picker.click({UserInputType=r.Enum.UserInputType.Touch,Position=field.AbsolutePosition+r.Vector2.new(spot.X.Offset,spot.Y.Offset)*.63})
+mobileDraw();gui['Plot route'].press();assert(selected==74)
+gui['Previous category'].press();mobileDraw();assert(gui['Active category'].Text:find('All stops'))
+picker.layout(false,nil,19,106,191,143)
+assert(not gui['Active category'].Visible and not gui['Previous category'].Visible)
+print('Small phone controls, scaled destination taps and minimap handoff OK')
 s.shift=1
 assert(not picker.layout(true,s,0,0,500,500,1) and not picker.active)
 print('All 74 destinations, category coverage, touch reprojection, zoom, reset, pin and clear OK')

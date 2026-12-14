@@ -70,7 +70,7 @@ func patch(script *rbx.Instance, before, after string) {
 	script.Properties["Source"] = rbx.ValueString(strings.Replace(src, before, after, 1))
 }
 
-func install(root *rbx.Root, models []model, beacon model) {
+func install(root *rbx.Root, models []model, beacon, trim model) {
 	world := find(root.Instances, "Workspace")
 	storage := find(root.Instances, "ReplicatedStorage")
 	ui := find(storage.Children, "Interface")
@@ -98,22 +98,32 @@ func install(root *rbx.Root, models []model, beacon model) {
 	patch(ui, `local api={};api.map=flip`, `local api={};api.map=flip
  local factory=require(game:GetService('ReplicatedStorage'):WaitForChild('MantaRun'))
  api.manta=factory.new(root,{rect=rect,round=round,label=label,outline=outline,button=button})`)
-	patch(ui, `api.open=function()return state and`, `api.open=function()return api.manta.active() or state and`)
+	patch(ui, `api.open=function()return state and`, `api.open=function()return api.starter.open() or api.manta.active() or state and`)
 	patch(ui, `function api.key(code)`, `function api.key(code)
-  if api.manta.key(code) then return true end`)
+  if api.manta.key(code) or api.starter.key(code) then return true end`)
 	patch(ui, `function api.guard(action)`, `function api.guard(action)
-  if api.manta.active() then return true end
+  if api.manta.active() or api.starter.guard(action) then return true end
   if action=='Act' and not api.open() and api.manta.board(state) then return true end`)
 	patch(ui, `local actText=L.prompt(s,p)`, `local actText=L.prompt(s,p)
-  if not actText and api.manta.near(s,p) then actText='Manta Run' end`)
+  actText,rideText=api.starter.prompts(s,p,actText,rideText)`)
 	patch(client, `if not avatar or not cam then visuals.reset()`, `if not avatar or not cam then ui.manta.stop();visuals.reset()`)
 	patch(client, `if not root or not hum or hum.Health<=0 then visuals.reset()`, `if not root or not hum or hum.Health<=0 then ui.manta.stop();visuals.reset()`)
 	patch(client, `local now=os.clock();local walk=s.mode=='Walk'`, `if ui.manta.step(dt,s,cam,root,hum,gamepad,stick.X,controls) then return end
  local now=os.clock();local walk=s.mode=='Walk'`)
 
 	installTrail(find(storage.Children, "Coast"), ui, client)
+	installStarter(root, ui, client, storage, trim)
 	notes := find(root.Instances, "ServerStorage", "Frame Studies", "000 - Start here")
-	patch(notes, `CHARACTER AND ACTIONS`, `FILM TRAIL    /    STORY MODE
+	patch(notes, `CHARACTER AND ACTIONS`, `FIRST VISIT    /    PORT AZURE
+
+Choose Guided delivery for a four-step lesson and gentler first drive,
+Free Mode to explore, or Kite practice for three slower gates. Skip tips
+keeps the standard controls. Use the mission card, K or RT to change your
+choice at spawn, toggle tips on your first drive, or resume a paused story.
+In the guided start, R or D-pad up takes you back to the garage before
+you pick up the bag. A respawn keeps your progress and pauses the clock.
+
+FILM TRAIL    /    STORY MODE
 
 Drive along the mint line. At a street stop, get out near the numbered movie
 camera and follow the gold arrows inside. At the last stop, turn around
@@ -123,8 +133,8 @@ that stop in this session. Free Mode pauses the delivery clock.
 
 MANTA RUN    /    UNDERTOW MOTORS
 
-At the starting garage, face the blue kite and press E, Y on a controller,
-or tap Manta Run. Launch with E, A, or the button. Steer with A/D, the left
+Choose Kite practice on arrival, or choose Skip tips and use E or Y by the
+blue kite at the garage. You can also tap Manta Run in Free Mode. Launch with E, A, or the button. Steer with A/D, the left
 stick, or the on-screen arrows. Aim for the mint center of each gold ring.
 Clear nine of twelve to unlock sunset colors for the rest of your visit.
 F, B on a controller, or Exit returns to the pavement. You can play before
@@ -141,7 +151,7 @@ CHARACTER AND ACTIONS`)
 func main() {
 	input := flag.String("input", "", "original .rbxl")
 	kit := flag.String("kit", "out/kit.json", "Blender export")
-	output := flag.String("output", "out/Afterglow-Film-Trail.rbxl", "new .rbxl")
+	output := flag.String("output", "out/Afterglow-First-Day.rbxl", "new .rbxl")
 	flag.Parse()
 	if *input == "" {
 		flag.Usage()
@@ -158,7 +168,11 @@ func main() {
 	if len(beacons) != 1 || beacons[0].Name != "Film beacon" {
 		log.Fatal("expected one Film beacon model")
 	}
-	install(place, models, beacons[0])
+	satchel := readKit(filepath.Join(filepath.Dir(*kit), "satchel.json"))
+	if len(satchel) != 1 || satchel[0].Name != "Courier trim" {
+		log.Fatal("expected one Courier trim model")
+	}
+	install(place, models, beacons[0], satchel[0])
 	dir := filepath.Dir(*output)
 	check(os.MkdirAll(dir, 0755))
 	file, err := os.CreateTemp(dir, "manta-*.rbxl")
@@ -168,5 +182,5 @@ func main() {
 	check(warn)
 	check(file.Close())
 	check(os.Rename(file.Name(), *output))
-	fmt.Printf("Saved %s (%d Blender assemblies).\n", *output, len(models)+len(doors))
+	fmt.Printf("Saved %s (%d Blender assemblies).\n", *output, len(models)+len(doors)+2)
 }

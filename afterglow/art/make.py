@@ -11,6 +11,7 @@ from launch import cabinet
 from native import export
 from shapes import group, material
 from skydancer import rig
+from satchel import satchel
 
 
 def lamp(g, name, point, color, watts, size, target):
@@ -84,12 +85,29 @@ def build(path, preview):
     film.camera.location = (6.12, -15.48, 7.61)
     film.camera.rotation_euler = (Vector((0, 0, 4.87)) - film.camera.location).to_track_quat('-Z', 'Y').to_euler()
     film.camera.data.lens = 54
+    bag = bpy.data.scenes.new('Port Azure  /  First delivery')
+    bpy.context.window.scene = bag
+    trim = satchel()
+    export([trim], path/'satchel.json')
+    studio(bag)
+    bag.camera.location = (2.6, -6.15, 2.2)
+    bag.camera.rotation_euler = (Vector((0, 0, .24)) - bag.camera.location).to_track_quat('-Z', 'Y').to_euler()
+    bag.camera.data.lens = 63
+    for obj in bag.objects:
+        if obj.type == 'LIGHT':
+            obj.location = obj.location*.28 - Vector((0, 0, 1.52))
+            obj.data.size *= .28
+            obj.data.energy *= .0784
+        if obj.name.startswith('Cyclorama'):
+            obj.location.z = -.65
     bpy.ops.wm.save_as_mainfile(filepath=str(path/'Afterglow-Art.blend'), compress=True)
     if preview:
-        film.cycles.samples = 5
-        film.render.resolution_percentage = 80
-        film.render.filepath = str(path/'Film-Beacon.png')
-        bpy.ops.render.render(write_still=True)
+        for stage, name in ((film, 'Film-Beacon'), (bag, 'Starter-satchel')):
+            bpy.context.window.scene = stage
+            stage.cycles.samples = 6
+            stage.render.resolution_percentage = 80
+            stage.render.filepath = str(path/(name+'.png'))
+            bpy.ops.render.render(write_still=True)
 
 
 if __name__ == '__main__':

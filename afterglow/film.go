@@ -71,7 +71,7 @@ func installTrail(coast, ui, client *rbx.Instance) {
 	patch(ui, `title.Text=area;taskName.Text=action`, `api.film.clock(roll,s,now)
   title.Text=area;taskName.Text=action`)
 	patch(client, `local goal,title,taskName,tip=L.target(s,at)`, `local goal,title,taskName,tip=L.target(s,at)
- goal,tip=ui.film.update(s,at,goal,tip,now)`)
+ goal,tip=ui.film.update(s,at,goal,tip,now,ui.starter.followCar())`)
 	patch(ui, `if car then visuals.route(pts,info) end`, `if car then visuals.route(pts,info) end
   if api.film.line then pts=api.film.line end`)
 	patch(ui, `local function draw(state,p,bearing,target,road,path,expanded,zone,info,pad)`, `local function draw(state,p,bearing,target,road,path,expanded,zone,info,pad,foot)`)

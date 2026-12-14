@@ -89,9 +89,13 @@ function Film.new(coast)
         end
     end
 
-    function api.update(s,p,goal,tip,now)
+    function api.update(s,p,goal,tip,now,followCar)
         local lane = Route.street(lanes,s,p)
-        local nextSign = lane and catalog[s.phase == 10 and 1 or s.phase]
+        if followCar and s.phase==2 and not s.free and s.mode=='Walk' and p.Y>=0 and p.Y<9
+            and (s.car.Position-coast.carStart.Position).Magnitude<2 and (p-coast.spawn).Magnitude<52 then
+            lane = lanes.car
+        end
+        local nextSign = lane and not lane.returning and catalog[s.phase == 10 and 1 or s.phase]
         local pulse = math.floor(now*5)%3+1
         if nextSign ~= board or pulse ~= oldPulse then
             if board and board ~= nextSign then sign(board,nil,0) end
@@ -101,6 +105,10 @@ function Film.new(coast)
         if s.mode ~= 'Walk' or not lane or not goal or coast.within(p,coast.jobs[s.phase].goal,11.8) then
             layout(nil); api.line = nil
             return goal,tip
+        end
+        if lane.returning and coast.within(p,s.car.Position,18.6) then
+            layout(nil); api.line = nil
+            return s.car.Position,'Your car is ready.'
         end
         local distance, corner = Route.locate(lane,p)
         if not distance then
@@ -115,7 +123,8 @@ function Film.new(coast)
             api.line = line
         end
         local dest = lane.points[corner] + V(0,3.5,0)
-        if s.phase == 1 then tip = 'Follow the gold arrows to the film bag on the bench.'
+        if lane.returning then tip = 'Follow gold arrows back to your car.'
+        elseif s.phase == 1 then tip = 'Follow the gold arrows to the film bag on the bench.'
         elseif s.phase==10 then tip = 'Follow the gold turn around the bench to ARCHIVE.'
         elseif corner<#lane.points then tip = 'Follow the gold arrows past the movie camera.' end
         return dest,tip

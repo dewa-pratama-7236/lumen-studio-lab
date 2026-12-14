@@ -112,13 +112,13 @@ function Rig.new(kit)
         api.idle(0)
     end
 
-    local function placeGates(first)
+    local function placeGates(first,count)
         if first == last then return end
         last = first
         if not rings then rings = {gate(true), gate(false)} end
         for j, m in rings do
             local i = first + j-1
-            if i <= Track.count then
+            if i <= count then
                 m:PivotTo(Track.frame(i) * CF(Track.offsets[i],0,0))
                 m.Parent = kit
             else
@@ -129,7 +129,7 @@ function Rig.new(kit)
 
     function api.fly(camera, run, t, moving, dt)
         age += dt
-        placeGates(run.gate)
+        placeGates(run.gate,run.count)
         local steer = run.speed/39
         local path = Track.frame(t)
         local pulse = math.sin(age*4.3)

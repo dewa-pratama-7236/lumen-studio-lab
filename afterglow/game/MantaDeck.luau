@@ -32,7 +32,7 @@ function Deck.new(parent, H, start, stop)
         return b
     end
 
-    local desk = card('Kite club',372,184)
+    local desk = card('Kite club',372,236)
     local kicker = label(desk,'Division',10,8,352,18,'',12,mint)
     local headline = label(desk,'Title',9,27,354,37,'Manta Run',29,white)
     local rule = label(desk,'How to fly',9,67,354,21,'',14,white)
@@ -40,6 +40,7 @@ function Deck.new(parent, H, start, stop)
     local launch = button(desk,'Launch',12,120,214,53,'Fly',mint,ink,start)
     local back = button(desk,'Back to street',234,120,126,53,'Back',navy,white,stop)
 
+    local alternate = button(desk,'Practice switch',12,181,348,44,'Practice',navy,gold,function() start(true) end)
     local hud = card('Skyline circuit',274,61)
     local gate = label(hud,'Gate',9,8,93,23,'',14,white)
     local score = label(hud,'Score',104,8,92,23,'',18,gold)
@@ -154,13 +155,29 @@ function Deck.new(parent, H, start, stop)
             rule.Text = done and string.format('%d perfect centers    /    %d missed',run.perfect,Track.count-run.hits)
                 or steer..' to steer through 12 gold rings.'
             prize.Text = unlocked and 'Sunset colors unlocked for this session' or 'Clear 9 rings to unlock sunset colors.'
+            local altKey = pad and 'RB   ' or touch and '' or 'P   '
+            alternate.Text = altKey..'Practice three gates'
+            if run.practice then
+                kicker.Text = 'KITE CLUB   /   PRACTICE'
+                headline.Text = done and string.format('%d of 3 gates',run.hits) or 'Take a practice flight'
+                rule.Text = done and 'Ready for all 12? You can practice again.' or steer..' to steer. Line up with the mint diamond.'
+                prize.Text = 'Slower pace. Your best score stays unchanged.'
+                launch.Text = push..(done and 'Fly all 12' or 'Try 3 gates')
+                alternate.Text = altKey..(done and 'Practice again' or 'Full flight instead')
+            end
+            for i, piece in segments do
+                local width=252/run.count
+                piece.Visible=i<=run.count
+                piece.Size=xy(width-3,6)
+                piece.Position=xy(12+(i-1)*width,41)
+            end
             if not live then flashTime = 0 end
         end
         flashTime = math.max(0,flashTime-dt)
         flash.Visible = live and flashTime > 0
         if not live then return end
-        gate.Text = string.format('GATE  %02d/%d',run.gate,Track.count)
-        score.Text = string.format('%04d',run.score)
+        gate.Text = string.format('GATE  %02d/%d',run.gate,run.count)
+        score.Text = run.practice and 'TRAINING' or string.format('%04d',run.score)
         combo.Text = '× '..run.streak
         for i, piece in segments do
             local r = run.results[i]

@@ -42,9 +42,11 @@ function Manta.new(instruments, H)
         return Track.canFly(s, (p - rig.post).Magnitude)
     end
 
-    local function start()
+    local function start(alternate)
         if mode ~= 'ready' and mode ~= 'results' then return end
-        run, mode, coast, record = Track.new(), 'flying', 0, false
+        local practice = mode=='ready' and run.practice
+        if alternate==true then practice=not practice end
+        run, mode, coast, record = Track.new(practice), 'flying', 0, false
         wind:Play()
     end
 
@@ -67,7 +69,7 @@ function Manta.new(instruments, H)
     deck = Deck.new(player:WaitForChild('PlayerGui'), H, start, api.stop)
     player.CharacterRemoving:Connect(api.stop)
 
-    function api.board(s)
+    function api.board(s, practice)
         if api.active() then return true end
         local avatar, camera = player.Character, workspace.CurrentCamera
         local root = avatar and avatar:FindFirstChild('HumanoidRootPart')
@@ -77,7 +79,7 @@ function Manta.new(instruments, H)
         pilot = avatar
         previous = {camera=camera, pose=camera.CFrame, focus=camera.Focus,
             fov=camera.FieldOfView, kind=camera.CameraType}
-        mode, run, record, coast = 'ready', Track.new(), false, 0
+        mode, run, record, coast = 'ready', Track.new(practice), false, 0
         instruments.Visible = false
         return true
     end
@@ -86,6 +88,8 @@ function Manta.new(instruments, H)
         if not api.active() then return false end
         if key == K.F or key == K.ButtonB or key == K.ButtonX or key == K.Backspace then
             api.stop()
+        elseif key == K.P or key == K.ButtonR1 then
+            start(true)
         elseif key == K.E or key == K.Return or key == K.ButtonA or key == K.ButtonY then
             start()
         end
@@ -109,10 +113,12 @@ function Manta.new(instruments, H)
             ping.PlaybackSpeed = (result.perfect and 1.41 or 1) + math.min(6,run.streak)*.066
             ping:Play()
         end
-        if run.gate > Track.count then
-            mode, record = 'results', run.score > best
-            best = math.max(best,run.score)
+        if run.gate > run.count then
+            mode = 'results'
             wind:Stop()
+            if run.practice then return end
+            record = run.score > best
+            best = math.max(best,run.score)
             if not unlocked and run.hits >= Track.unlock then
                 rig.unlock()
                 unlocked = true

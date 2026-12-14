@@ -38,8 +38,8 @@ function Track.canFly(s, distance)
         and distance <= 13 -- includes the Undertow map entrance as well as spawn
 end
 
-function Track.new()
-    return {gate=1, clock=0, x=0, speed=0, hits=0, perfect=0, streak=0, score=0, results={}}
+function Track.new(practice)
+    return {practice=practice==true, count=practice and 3 or Track.count, gate=1, clock=0, x=0, speed=0, hits=0, perfect=0, streak=0, score=0, results={}}
 end
 
 local function leg(gate)
@@ -81,7 +81,8 @@ end
 function Track.step(run, dt, input)
     -- Split at gate planes. Late frames cannot skip a ring or score it twice.
     local result
-    while dt > 0 and run.gate <= Track.count do
+    if run.practice then dt *= .66 end
+    while dt > 0 and run.gate <= run.count do
         local remaining = leg(run.gate) - run.clock
         local slice = math.min(dt, remaining)
         steer(run, input, slice)

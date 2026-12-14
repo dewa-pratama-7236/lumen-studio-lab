@@ -20,9 +20,21 @@ local R={}`)
   H.gesture('switchPage')
  end)
  local function cycle(change)`)
-	patch(picker, `if not active then choice=nil;detail=false;table.clear(order);return end`, `filter.layout(active,W,hint)
+	patch(picker, `if not active then choice=nil;detail=false;table.clear(order);return end`, `api.top=filter.layout(active,W,hint,scale,U.TouchEnabled,mag)
   if not active then choice=nil;detail=false;table.clear(order);return end`)
-	patch(picker, `hint.Size=xy(math.min(357,W-110),25);hint.Position=xy((W-hint.Size.X.Offset)*.5,10)`, `hint.TextSize=W<453 and 10 or 12`)
+	patch(picker, `hint.Size=xy(math.min(357,W-110),25);hint.Position=xy((W-hint.Size.X.Offset)*.5,10)`, `hint.TextSize=U.TouchEnabled and math.max(12,math.ceil(11/scale)) or W<453 and 10 or 12`)
+	patch(picker, `x0,y0,w,h,zoom=X+5,Y+5,W-10,Height-115,scale`, `local extra=U.TouchEnabled and math.max(0,math.ceil(44/scale)-43) or 0
+  x0,y0,w,h,zoom=X+5,Y+5,W-10,Height-115-2*extra,scale`)
+	patch(picker, `  return h
+ end
+ function api.view`, `  foot.Size=xy(W,106+2*extra)
+  prev.Size=xy(47+extra,45+extra);nextStop.Size=prev.Size;nextStop.Position=xy(W-55-extra,3)
+  title.Position=xy(61+extra,4+extra*.5);title.Size=xy(W-122-2*extra,24)
+  info.Position=xy(60+extra,28+extra*.5);info.Size=xy(W-120-2*extra,19)
+  for _,o in {close,unpin,route} do o.Size=xy(o.Size.X.Offset,43+extra);o.Position=xy(o.Position.X.Offset,55+extra) end
+  return h
+ end
+ function api.view`)
 	patch(picker, `w/2124,(h-25)/1680`, `w/2124,math.max(1,h-api.top)/1680`)
 	patch(picker, `m.Visible=i~=choice.id`, `m.Visible=i~=choice.id and filter.contains(q)`)
 	patch(picker, `if y<36 or y+23>h`, `if y<api.top or y+23>h`)

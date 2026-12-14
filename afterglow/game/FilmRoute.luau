@@ -4,13 +4,16 @@ local V = Vector3.new
 local Route = {}
 local function flat(p) return V(p.X,0,p.Z) end
 
-local function path(job, corners, fromSpawn)
+local function path(job, corners, fromSpawn, returning)
     local door = flat(job.door)
     local outside = (flat(job.park)-door).Unit
     local points = if fromSpawn then {V(-237,0,398),V(-236,0,380),door} else {flat(job.park),door}
     for _,p in corners do table.insert(points,p) end
     table.insert(points,flat(job.goal))
-    local lane = {door=door, outside=outside, points=points, legs={}, frames={}, length=0}
+    if returning then
+        points = {flat(job.goal),door,V(-236,0,380),V(-237,0,398),V(-253,0,398)}
+    end
+    local lane = {door=door, outside=outside, points=points, legs={}, frames={}, length=0, returning=returning}
     for i=1,#points-1 do
         local a,b = points[i],points[i+1]
         local delta = b-a
@@ -45,6 +48,7 @@ function Route.build(jobs)
         lanes[i] = path(jobs[i],corners,false)
     end
     lanes.spawn = path(jobs[1],{},true)
+    lanes.car = path(jobs[1],{},false,true)
     return lanes
 end
 
@@ -70,7 +74,7 @@ function Route.locate(lane,p)
     local outside = (here-lane.door):Dot(lane.outside)
     if best > (outside < -2 and 15 or 42) or progress >= lane.length-4 then return nil end
     -- Even alongside a window, point to the doorway first, not through the wall.
-    if outside >= -1 and (here-lane.door).Magnitude > 5 then
+    if not lane.returning and outside >= -1 and (here-lane.door).Magnitude > 5 then
         for i,q in lane.points do
             if q == lane.door then nextCorner = math.min(nextCorner,i);break end
         end

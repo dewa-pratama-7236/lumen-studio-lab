@@ -21,8 +21,13 @@ func TestPlace(t *testing.T) {
 		t.Fatal("metadata changed")
 	}
 	pairs := map[*rbx.Instance]*rbx.Instance{nil: nil}
-	growth := map[*rbx.Instance]int{find(before.Instances, "Workspace"): 2, find(before.Instances, "ReplicatedStorage"): 7}
+	growth := map[*rbx.Instance]int{find(before.Instances, "Workspace"): 2, find(before.Instances, "ReplicatedStorage"): 10}
+	for _, item := range bags(before) {
+		growth[item] = 56
+	}
 	edited := map[*rbx.Instance]bool{
+		find(before.Instances, "ReplicatedStorage", "Life"):                          true,
+		find(before.Instances, "ServerScriptService", "Director"):                    true,
 		find(before.Instances, "ReplicatedStorage", "Coast"):                         true,
 		find(before.Instances, "ReplicatedStorage", "RoutePicker"):                   true,
 		find(before.Instances, "ReplicatedStorage", "Interface"):                     true,
@@ -67,7 +72,7 @@ func TestPlace(t *testing.T) {
 		}
 	}
 	storage := find(after.Instances, "ReplicatedStorage")
-	for _, m := range []string{"CityFilters", "FilmRoute", "FilmTrail", "MantaDeck", "MantaRig", "MantaRun", "MantaTrack"} {
+	for _, m := range []string{"CityFilters", "FilmRoute", "FilmTrail", "MantaDeck", "MantaRig", "MantaRun", "MantaTrack", "StarterGuide", "StarterRules", "WelcomeView"} {
 		f, err := sources.ReadFile("game/" + m + ".luau")
 		if err != nil {
 			t.Fatal(err)
@@ -86,7 +91,19 @@ func TestPlace(t *testing.T) {
 		t.Fatal("missing signs")
 	}
 	var count int
-	for _, m := range append(kit.Children, signs.Children...) {
+	objects := append(kit.Children, signs.Children...)
+	for _, satchel := range bags(after) {
+		if child(satchel.Children, "Film spool") == nil {
+			t.Fatal("missing courier emblem")
+		}
+		for _, p := range satchel.Children[10:] {
+			if !p.Properties["Anchored"].(rbx.ValueBool) || p.Properties["CanCollide"].(rbx.ValueBool) || p.Properties["CanTouch"].(rbx.ValueBool) {
+				t.Fatal("bag art affects physics")
+			}
+			count++
+		}
+	}
+	for _, m := range objects {
 		if m.Properties["PrimaryPart"].(rbx.ValueReference).Instance != find(m.Children, "Hinge") {
 			t.Fatal("missing hinge")
 		}
